@@ -26,10 +26,10 @@
 ## 快速开始
 
 ```bash
-git clone https://github.com/yzheeng/reminder-mcp-server
-cd reminder-mcp-server
+git clone https://github.com/yzheeng/apple-reminders-mcp-server
+cd apple-reminders-mcp-server
 uv sync
-uv run reminder-mcp-server
+uv run apple-reminders-mcp-server
 ```
 
 首次调用工具时，macOS 会弹窗请求「自动化」权限（控制提醒事项），允许即可。
