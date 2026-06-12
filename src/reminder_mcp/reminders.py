@@ -168,6 +168,91 @@ def list_reminders(
     return {"status": "success", "reminders": filtered}
 
 
+def list_completed_reminders(
+        start: str | None = None,
+        end: str | None = None,
+) -> dict:
+    try:
+        start_dt = datetime.strptime(start, _ARG_FMT) if start else None
+        end_dt = datetime.strptime(end, _ARG_FMT) if end else None
+    except ValueError:
+        return {"status": "fail", "message": "时间格式不对，应为 YYYY-MM-DD HH:MM"}
+
+    where = 'completed is true'
+    if start_dt is not None:
+        where += f' and completion date ≥ date "{start_dt.strftime(_DUE_FMT)}"'
+    if end_dt is not None:
+        where += f' and completion date ≤ date "{end_dt.strftime(_DUE_FMT)}"'
+
+    script = f'''
+                tell application "Reminders"
+                    set output to ""
+                    repeat with r in (every reminder in default list whose {where})
+                        set rid to id of r
+                        set rtitle to name of r
+                        set rdue to ""
+                        set d to remind me date of r
+                        if d is not missing value then
+                            set y to year of d as integer
+                            set mo to month of d as integer
+                            set dd to day of d as integer
+                            set hh to hours of d as integer
+                            set mi to minutes of d as integer
+                            set se to seconds of d as integer
+                            set rdue to (text -4 thru -1 of ("0000" & y)) & "-" & ¬
+                                        (text -2 thru -1 of ("00" & mo)) & "-" & ¬
+                                        (text -2 thru -1 of ("00" & dd)) & " " & ¬
+                                        (text -2 thru -1 of ("00" & hh)) & ":" & ¬
+                                        (text -2 thru -1 of ("00" & mi)) & ":" & ¬
+                                        (text -2 thru -1 of ("00" & se))
+                        end if
+                        set rdone to ""
+                        set c to completion date of r
+                        if c is not missing value then
+                            set cy to year of c as integer
+                            set cmo to month of c as integer
+                            set cdd to day of c as integer
+                            set chh to hours of c as integer
+                            set cmi to minutes of c as integer
+                            set cse to seconds of c as integer
+                            set rdone to (text -4 thru -1 of ("0000" & cy)) & "-" & ¬
+                                         (text -2 thru -1 of ("00" & cmo)) & "-" & ¬
+                                         (text -2 thru -1 of ("00" & cdd)) & " " & ¬
+                                         (text -2 thru -1 of ("00" & chh)) & ":" & ¬
+                                         (text -2 thru -1 of ("00" & cmi)) & ":" & ¬
+                                         (text -2 thru -1 of ("00" & cse))
+                        end if
+                        set output to output & rid & "|" & rtitle & "|" & rdue & "|" & rdone & linefeed
+                    end repeat
+                    return output
+                end tell
+                '''
+    try:
+        result = subprocess.run(
+            ["osascript", "-e", script],
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+        raw = result.stdout
+    except subprocess.CalledProcessError as e:
+        return {"status": "fail", "message": f"拉取失败：{e.stderr}"}
+
+    reminders = []
+    for line in raw.strip().split("\n"):
+        if not line:
+            continue
+        parts = line.split("|")
+        reminders.append({
+            "id": parts[0],
+            "title": parts[1],
+            "due": parts[2] if len(parts) > 2 else "",
+            "completed_at": parts[3] if len(parts) > 3 else "",
+        })
+
+    return {"status": "success", "reminders": reminders}
+
+
 def update_reminder(reminder_id: str, new_title: str | None = None, new_due: str | None = None) -> dict:
     script = f'''
     tell application "Reminders"

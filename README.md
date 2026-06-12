@@ -13,6 +13,7 @@
 | --- | --- |
 | `create_reminder` | 创建提醒事项，支持指定截止时间 |
 | `list_reminders` | 列出未完成提醒，支持按时间范围过滤 |
+| `list_completed_reminders` | 列出已完成提醒，按完成时间范围过滤 |
 | `update_reminder` | 修改指定提醒的标题或时间 |
 | `complete_reminder` | 标记指定提醒为已完成 |
 | `delete_reminder` | 删除指定提醒 |
